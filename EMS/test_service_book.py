@@ -399,7 +399,7 @@ class ServiceBookAPITests(APITestCase):
 
     def test_module3_api_requires_staff_and_rejects_event_deletion(self):
         url = reverse("service-event-list")
-        self.assertEqual(self.client.get(url).status_code, 403)
+        self.assertEqual(self.client.get(url).status_code, 401)
         self.client.force_authenticate(user=self.admin)
         create = self.client.post(
             url,
@@ -464,7 +464,7 @@ class ServiceBookAPITests(APITestCase):
             "phone": "+91 9876543210",
         }
 
-        self.assertEqual(self.client.get(url).status_code, 403)
+        self.assertEqual(self.client.get(url).status_code, 401)
         self.client.force_authenticate(user=self.admin)
         created = self.client.post(url, payload, format="json")
 
