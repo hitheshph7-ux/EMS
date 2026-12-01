@@ -215,7 +215,7 @@ class CatalogAPITests(APITestCase):
 
         response = self.client.post(self.designation_url, payload, format="json")
 
-        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.status_code, 401)
         self.assertFalse(Designation.objects.filter(code="NEW").exists())
 
     def test_non_staff_users_cannot_modify_catalogs(self):

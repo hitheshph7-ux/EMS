@@ -26,20 +26,26 @@ ALLOWED_HOSTS = ["127.0.0.1", "localhost", "0.0.0.0", "::1"] if DEBUG else []
 
 # Application definition
 INSTALLED_APPS = [
+    # Django built-in apps
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'django.contrib.postgres',
 
-    'accounts',
-    'societies',
-    'EMS',
+    # Third-party apps
     'rest_framework',
     'rest_framework_simplejwt',
     'rest_framework_simplejwt.token_blacklist',
     'drf_spectacular',
+
+    # Project apps
+    'accounts',
+    'societies',
+    'EMS',
+    'leave_attendance',
 ]
 
 MIDDLEWARE = [

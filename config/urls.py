@@ -1,5 +1,6 @@
+
 from django.contrib import admin
-from django.urls import include, include, include, path
+from django.urls import include, path
 
 from drf_spectacular.views import (
     SpectacularAPIView,
@@ -8,18 +9,19 @@ from drf_spectacular.views import (
 
 from accounts.views import CurrentUserView
 
-
-from EMS.views import home
-
 urlpatterns = [
-    path('', home, name='home'),
     path("admin/", admin.site.urls),
-    path('api/', include('EMS.urls')),
+
+    # Module 3 website pages
     path("", include("EMS.urls")),
+
+    # Module 3 APIs
+    path("api/", include("EMS.api_urls")),
+
     # Authentication APIs
     path("api/auth/", include("accounts.urls")),
 
-    # Current user profile API (Module 1 guide)
+    # Current user profile API
     path("api/me", CurrentUserView.as_view(), name="current-user"),
 
     # Society and master-data APIs
@@ -32,5 +34,6 @@ urlpatterns = [
         SpectacularSwaggerView.as_view(url_name="schema"),
         name="swagger-ui",
     ),
-]
 
+    path("api/", include("leave_attendance.urls")),
+]
