@@ -1,3 +1,4 @@
+
 from datetime import date
 
 from django.core.exceptions import ValidationError as DjangoValidationError
@@ -9,6 +10,8 @@ from rest_framework.permissions import IsAdminUser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from drf_spectacular.utils import extend_schema
+
 from EMS.models import Employee
 
 from .models import (
@@ -17,11 +20,14 @@ from .models import (
     LeaveApplication,
     AttendanceRecord,
 )
+
 from .serializers import (
     LeaveTransactionSerializer,
     LeaveApplicationSerializer,
+    LeaveApplicationCreateSerializer,
     AttendanceRecordSerializer,
 )
+
 from .services import (
     calculate_leave_balance,
     get_employee_leave_balances,
@@ -123,10 +129,15 @@ class LeaveApplicationListCreateView(APIView):
             LeaveApplicationSerializer(applications, many=True).data
         )
 
+    @extend_schema(
+        request=LeaveApplicationCreateSerializer,
+        responses={201: LeaveApplicationSerializer},
+    )
     def post(self, request):
         data = request.data
 
         employee = get_employee(data.get("employee_cen"))
+
         leave_type = get_object_or_404(
             LeaveType,
             code=data.get("leave_type_code"),
@@ -144,9 +155,11 @@ class LeaveApplicationListCreateView(APIView):
                 is_half_day=data.get("is_half_day", False),
                 half_day_session=data.get("half_day_session"),
             )
+
         except (DjangoValidationError, ValueError) as exc:
             if isinstance(exc, DjangoValidationError):
                 handle_validation_error(exc)
+
             raise serializers.ValidationError(
                 {"date": "Use YYYY-MM-DD format."}
             )
@@ -176,6 +189,7 @@ class LeaveApplicationActionView(APIView):
 
                 if authority_id:
                     from django.contrib.auth import get_user_model
+
                     User = get_user_model()
                     authority = get_object_or_404(User, pk=authority_id)
 
@@ -202,6 +216,7 @@ class LeaveApplicationActionView(APIView):
 
         except DjangoValidationError as exc:
             handle_validation_error(exc)
+
         except IntegrityError:
             raise serializers.ValidationError(
                 {"detail": "Overlapping sanctioned leave is not allowed."}
@@ -220,6 +235,7 @@ class AttendanceBulkView(APIView):
 
         try:
             attendance_date = date.fromisoformat(attendance_date)
+
         except (TypeError, ValueError):
             raise serializers.ValidationError(
                 {"attendance_date": "Use YYYY-MM-DD format."}
@@ -237,16 +253,25 @@ class AttendanceBulkView(APIView):
 
         # Validate duplicate employee CENs within the incoming payload
         seen_cens = set()
+
         for item in records:
             cen = item.get("employee_cen")
+
             if not cen:
                 raise serializers.ValidationError(
                     {"records": "employee_cen is required for each record."}
                 )
+
             if cen in seen_cens:
                 raise serializers.ValidationError(
-                    {"records": f"Duplicate employee CEN '{cen}' in bulk attendance request."}
+                    {
+                        "records": (
+                            f"Duplicate employee CEN '{cen}' "
+                            "in bulk attendance request."
+                        )
+                    }
                 )
+
             seen_cens.add(cen)
 
         saved_records = []
@@ -255,20 +280,25 @@ class AttendanceBulkView(APIView):
             with transaction.atomic():
                 for item in records:
                     cen = item.get("employee_cen")
+
                     try:
                         employee = Employee.objects.get(
                             cen=cen,
                             society=society,
                         )
+
                     except Employee.DoesNotExist:
                         raise DjangoValidationError(
-                            f"Employee '{cen}' does not exist or does not belong to society '{society}'."
+                            f"Employee '{cen}' does not exist or "
+                            f"does not belong to society '{society}'."
                         )
 
                     status_val = item.get("status")
+
                     if status_val not in AttendanceRecord.AttendanceStatus.values:
                         raise DjangoValidationError(
-                            f"Invalid attendance status '{status_val}' for employee '{cen}'."
+                            f"Invalid attendance status '{status_val}' "
+                            f"for employee '{cen}'."
                         )
 
                     record = record_attendance(
@@ -280,6 +310,7 @@ class AttendanceBulkView(APIView):
                         remarks=item.get("remarks", ""),
                         recorded_by=request.user,
                     )
+
                     saved_records.append(record)
 
         except DjangoValidationError as exc:
@@ -316,6 +347,7 @@ class AttendanceListView(APIView):
                     attendance_date__year=year,
                     attendance_date__month=month_number,
                 )
+
             except ValueError:
                 raise serializers.ValidationError(
                     {"month": "Use YYYY-MM format."}
@@ -333,6 +365,7 @@ class YearEndProcessingView(APIView):
         try:
             year = int(request.data.get("year"))
             date(year, 12, 31)
+
         except (TypeError, ValueError):
             raise serializers.ValidationError(
                 {"year": "Provide a valid year."}
@@ -350,6 +383,7 @@ class YearEndProcessingView(APIView):
                     year=year,
                     created_by=request.user,
                 )
+
                 total_lapses += len(summary["lapse_transactions"])
                 total_accruals += len(summary["accrual_transactions"])
 
@@ -357,5 +391,7 @@ class YearEndProcessingView(APIView):
             "year": year,
             "lapse_transactions_created": total_lapses,
             "accrual_transactions_created": total_accruals,
-            "message": "Year-end leave lapse and accrual processing completed.",
+            "message": (
+                "Year-end leave lapse and accrual processing completed."
+            ),
         })

@@ -1,3 +1,4 @@
+
 from rest_framework import serializers
 
 from .models import (
@@ -73,6 +74,21 @@ class LeaveApplicationSerializer(serializers.ModelSerializer):
             "applied_at",
             "updated_at",
         )
+
+
+class LeaveApplicationCreateSerializer(serializers.Serializer):
+    employee_cen = serializers.CharField()
+    leave_type_code = serializers.CharField()
+    from_date = serializers.DateField()
+    to_date = serializers.DateField()
+    days = serializers.DecimalField(max_digits=7, decimal_places=2)
+    reason = serializers.CharField(required=False, allow_blank=True)
+    is_half_day = serializers.BooleanField(required=False, default=False)
+    half_day_session = serializers.CharField(
+        required=False,
+        allow_null=True,
+        allow_blank=True,
+    )
 
 
 class AttendanceRecordSerializer(serializers.ModelSerializer):
