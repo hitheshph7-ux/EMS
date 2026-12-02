@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('EMS', '0001_initial'),
+        ('EMS', '0006_create_designation_payscale'),
     ]
 
     operations = [
